@@ -104,9 +104,29 @@ select {
 
 .diagram-shell {
   display: grid;
-  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 230px) minmax(0, 1fr);
   gap: 12px;
-  min-height: calc(100vh - 78px);
+  min-height: calc(100vh - 112px);
+}
+
+.status-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.status-strip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid #e4e7ec;
+  border-radius: 999px;
+  padding: 0 8px;
+  color: #475467;
+  background: #ffffff;
+  font-size: 12px;
 }
 
 .fullscreen .diagram-shell {
@@ -259,7 +279,27 @@ select {
   font-size: 7px;
 }
 
-@media (max-width: 720px) {
+.runtime-error {
+  border: 1px solid #fecdca;
+  border-radius: 7px;
+  background: #fffbfa;
+  color: #b42318;
+  padding: 12px;
+  font-size: 12px;
+}
+
+.runtime-error p {
+  margin: 6px 0 0;
+}
+
+.runtime-error pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: #7a271a;
+}
+
+@media (max-width: 760px) {
   .app-header {
     align-items: flex-start;
     flex-direction: column;
@@ -267,5 +307,14 @@ select {
 
   .diagram-shell {
     grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .config-panel {
+    order: 0;
+  }
+
+  .canvas-scroll {
+    min-height: 360px;
   }
 }

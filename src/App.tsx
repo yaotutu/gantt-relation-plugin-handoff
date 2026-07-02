@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { GanttDiagram } from './components/GanttDiagram';
 import { Toolbar } from './components/Toolbar';
 import { readTasksFromActiveBase, type BaseReadMeta } from './data/baseAdapter';
@@ -90,88 +91,96 @@ export function App() {
           onRefresh={refreshFromBase}
         />
       </header>
-      <section className="diagram-shell">
-        <aside className="config-panel">
-          <h2>目标图还原</h2>
-          <label className="field-control">
-            <span>依赖来源</span>
-            <select
-              value={dependencyMode}
-              onChange={(event) => {
-                const nextMode = event.target.value as DependencyMode;
-                setDependencyMode(nextMode);
-                void readTasksFromActiveBase(realBaseFieldMapping, nextMode).then((result) => {
-                  setReadMeta(result.meta);
-                  if (result.source === 'base' && result.tasks.length > 0) {
-                    setTasks(result.tasks);
-                    setSource('base');
+      <ErrorBoundary>
+        <section className="status-strip">
+          <span>{readMeta.environment === 'base-plugin' ? '飞书 Base 插件环境' : '本地样例回退'}</span>
+          <span>{source === 'base' ? `${readMeta.recordCount} 条记录` : `${tasks.length} 条样例`}</span>
+          <span>{layout.edges.length} 条依赖</span>
+          <span>{source === 'base' ? `${readMeta.matchedFields.length}/${readMeta.fieldCount} 字段匹配` : '未连接 Base SDK'}</span>
+        </section>
+        <section className="diagram-shell">
+          <aside className="config-panel">
+            <h2>目标图还原</h2>
+            <label className="field-control">
+              <span>依赖来源</span>
+              <select
+                value={dependencyMode}
+                onChange={(event) => {
+                  const nextMode = event.target.value as DependencyMode;
+                  setDependencyMode(nextMode);
+                  void readTasksFromActiveBase(realBaseFieldMapping, nextMode).then((result) => {
+                    setReadMeta(result.meta);
+                    if (result.source === 'base' && result.tasks.length > 0) {
+                      setTasks(result.tasks);
+                      setSource('base');
+                      setLoadMessages(result.errors);
+                      return;
+                    }
+                    setTasks(mockTasks);
+                    setSource('mock');
                     setLoadMessages(result.errors);
-                    return;
-                  }
-                  setTasks(mockTasks);
-                  setSource('mock');
-                  setLoadMessages(result.errors);
-                });
-              }}
-            >
-              <option value="inferred">按任务逻辑推断</option>
-              <option value="field">读取前置任务字段</option>
-              <option value="none">不显示依赖</option>
-            </select>
-          </label>
-          <dl>
-            <div>
-              <dt>运行环境</dt>
-              <dd>{readMeta.environment === 'base-plugin' ? '飞书 Base 插件环境' : '本地样例回退'}</dd>
+                  });
+                }}
+              >
+                <option value="inferred">按任务逻辑推断</option>
+                <option value="field">读取前置任务字段</option>
+                <option value="none">不显示依赖</option>
+              </select>
+            </label>
+            <dl>
+              <div>
+                <dt>运行环境</dt>
+                <dd>{readMeta.environment === 'base-plugin' ? '飞书 Base 插件环境' : '本地样例回退'}</dd>
+              </div>
+              <div>
+                <dt>字段读取</dt>
+                <dd>{source === 'base' ? `${readMeta.matchedFields.length}/${readMeta.fieldCount} 个字段已匹配` : '等待飞书插件环境'}</dd>
+              </div>
+              <div>
+                <dt>记录读取</dt>
+                <dd>{source === 'base' ? `${readMeta.recordCount} 条记录` : `${tasks.length} 条本地样例`}</dd>
+              </div>
+              <div>
+                <dt>依赖</dt>
+                <dd>{dependencyMode === 'inferred' ? '按任务逻辑推断' : dependencyMode === 'field' ? '读取前置任务字段' : '不显示依赖'}</dd>
+              </div>
+              <div>
+                <dt>输出</dt>
+                <dd>SVG / PNG 宽幅导出</dd>
+              </div>
+            </dl>
+            <div className="summary-grid">
+              <div>
+                <strong>{tasks.length}</strong>
+                <span>任务</span>
+              </div>
+              <div>
+                <strong>{layout.edges.length}</strong>
+                <span>依赖</span>
+              </div>
+              <div>
+                <strong>{issues.length}</strong>
+                <span>提示</span>
+              </div>
             </div>
-            <div>
-              <dt>字段读取</dt>
-              <dd>{source === 'base' ? `${readMeta.matchedFields.length}/${readMeta.fieldCount} 个字段已匹配` : '等待飞书插件环境'}</dd>
-            </div>
-            <div>
-              <dt>记录读取</dt>
-              <dd>{source === 'base' ? `${readMeta.recordCount} 条记录` : `${tasks.length} 条本地样例`}</dd>
-            </div>
-            <div>
-              <dt>依赖</dt>
-              <dd>{dependencyMode === 'inferred' ? '按任务逻辑推断' : dependencyMode === 'field' ? '读取前置任务字段' : '不显示依赖'}</dd>
-            </div>
-            <div>
-              <dt>输出</dt>
-              <dd>SVG / PNG 宽幅导出</dd>
-            </div>
-          </dl>
-          <div className="summary-grid">
-            <div>
-              <strong>{tasks.length}</strong>
-              <span>任务</span>
-            </div>
-            <div>
-              <strong>{layout.edges.length}</strong>
-              <span>依赖</span>
-            </div>
-            <div>
-              <strong>{issues.length}</strong>
-              <span>提示</span>
-            </div>
+            {loadMessages.length > 0 && (
+              <div className="load-messages">
+                {loadMessages.map((message) => (
+                  <p key={message}>{message}</p>
+                ))}
+              </div>
+            )}
+            {source === 'base' && readMeta.missingOptionalFields.length > 0 && (
+              <div className="load-messages muted">
+                <p>可选字段未匹配：{readMeta.missingOptionalFields.join('、')}</p>
+              </div>
+            )}
+          </aside>
+          <div className="canvas-scroll">
+            <GanttDiagram layout={layout} zoom={zoom} />
           </div>
-          {loadMessages.length > 0 && (
-            <div className="load-messages">
-              {loadMessages.map((message) => (
-                <p key={message}>{message}</p>
-              ))}
-            </div>
-          )}
-          {source === 'base' && readMeta.missingOptionalFields.length > 0 && (
-            <div className="load-messages muted">
-              <p>可选字段未匹配：{readMeta.missingOptionalFields.join('、')}</p>
-            </div>
-          )}
-        </aside>
-        <div className="canvas-scroll">
-          <GanttDiagram layout={layout} zoom={zoom} />
-        </div>
-      </section>
+        </section>
+      </ErrorBoundary>
     </main>
   );
 }
