@@ -1,5 +1,63 @@
 # 多维表格甘特关系图插件交接上下文
 
+## 2026-07-02 当前实现状态
+
+项目已从“飞书多维表格侧边栏插件”转为“Next.js 独立甘特看板”方向。原因是目标图很宽，侧边栏空间太小，不适合作为主要体验。
+
+当前架构：
+
+```text
+飞书多维表格
+  -> 看板 URL 参数 base/table/view
+  -> Next.js API /api/tasks
+  -> 服务端 lark-cli --as user 读取 Base 记录
+  -> 映射为 GanttTask[]
+  -> 前端 SVG 甘特关系图渲染
+```
+
+当前真实数据入口：
+
+```text
+base: Hk0bbv69daOwKPsMthlcizaAnEd
+table: tbloNvnFFy2KLqAX
+view: vewPQ82A4Y
+```
+
+本地运行：
+
+```bash
+npm run dev -- --hostname 0.0.0.0 --port 5174
+```
+
+打开：
+
+```text
+http://localhost:5174/?base=Hk0bbv69daOwKPsMthlcizaAnEd&table=tbloNvnFFy2KLqAX&view=vewPQ82A4Y&dependency=none
+```
+
+当前 API 已验证能通过本机飞书 CLI 用户授权读取该视图的 48 条记录。当前真实表没有 `前置任务` 字段，所以 `dependency=none` 时不显示依赖箭头；后续加关联记录字段后再切到 `dependency=field`。
+
+关键文件：
+
+- `src/app/page.tsx`: Next 页面入口，只解析 URL 参数并交给客户端。
+- `src/app/api/tasks/route.ts`: 服务端任务 API。
+- `src/server/larkBaseService.ts`: 调用 `lark-cli base +record-list` 读取 Base。
+- `src/server/larkCliRecords.ts`: 将 CLI 矩阵结果转换成 raw records。
+- `src/data/sourceParams.ts`: URL 参数解析。
+- `src/components/DashboardClient.tsx`: 前端看板交互、刷新、导出。
+- `src/domain/layout.ts`: 甘特布局核心。
+- `src/render/svg.ts`: SVG 输出核心。
+
+验证命令：
+
+```bash
+npx tsc --noEmit
+npm test -- --run
+curl -sS 'http://localhost:5174/api/tasks?base=Hk0bbv69daOwKPsMthlcizaAnEd&table=tbloNvnFFy2KLqAX&view=vewPQ82A4Y&dependency=none'
+```
+
+注意：`next build` 在当前 agent harness 中会生成 `.next` trace 和产物，但命令输出/退出码会停在 TypeScript/static-generation 阶段，暂未拿到常规退出报告。开发服务、页面 HTTP 200、API 真实取数、类型检查和测试均已验证。
+
 ## 当前目标
 
 用户希望基于飞书多维表格数据，自动生成类似甘特图的项目关系图，替代手工在白板中绘制。

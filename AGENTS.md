@@ -2,25 +2,29 @@
 
 ## Project Goal
 
-Build a Feishu Base sidebar plugin that automatically renders a wide project dependency gantt diagram from bitable task data. The target visual is the user's screenshot: weekly timeline across the top, compact task bars, pale gray requirement blocks, pale green development blocks, owner chips inside bars, and thin orthogonal dependency lines across systems and weeks.
+Build a Feishu Base-driven standalone project dependency gantt dashboard. The target visual is the user's screenshot: weekly timeline across the top, compact task bars, pale gray requirement blocks, pale green development blocks, owner chips inside bars, and thin orthogonal dependency lines across systems and weeks.
 
 This is not a generic gantt chart and not a generic DAG layout. The timeline is the hard horizontal constraint; vertical placement should be controlled by table fields so the output can match an intentionally arranged project relationship diagram.
 
 ## Current Product Direction
 
-First version:
+The product direction has shifted away from the Feishu Base sidebar plugin because the sidebar is too narrow for the wide relationship gantt chart.
 
-- Read task data from Feishu Base when running in the plugin environment.
-- Fall back to local mock data during development.
-- Render the chart as SVG in the sidebar app.
-- Provide a wide scrollable canvas with zoom controls.
-- Export SVG and PNG.
+Current first version:
 
-Do not prioritize writing nodes into Feishu Whiteboard for the first version. The stable path is Base data -> layout calculation -> SVG preview/export.
+- Use Feishu Base as the task data backend.
+- Open a standalone Next.js dashboard page from a Base link/button.
+- Pass `base`, `table`, and `view` through URL parameters.
+- Read Base data on the server through `lark-cli --as user` during local development.
+- Return normalized task data from `/api/tasks`.
+- Render the chart as SVG in a full-width page.
+- Provide zoom, fullscreen, SVG export, and PNG export.
+
+Do not prioritize writing nodes into Feishu Whiteboard for the first version. The stable path is Base data -> server API -> layout calculation -> SVG preview/export.
 
 ## Current Implementation State
 
-The repository now contains a working React/Vite/TypeScript prototype.
+The repository now contains a working Next.js/React/TypeScript dashboard prototype.
 
 Important files:
 
@@ -30,14 +34,18 @@ Important files:
 - `src/domain/validation.ts`: data validation for missing dates, invalid ranges, unknown predecessors, cycles, and schedule overlap warnings.
 - `src/domain/validation.test.ts`: validation tests.
 - `src/data/mockTasks.ts`: screenshot-style mock data with MCS/MES/PMS/SMS/CRM/BOM/integration tasks.
-- `src/data/baseAdapter.ts`: Feishu Base SDK read adapter with local fallback behavior.
 - `src/data/fieldMapping.ts`: default field names for the recommended task table schema.
+- `src/data/sourceParams.ts`: URL parameter parsing for `base`, `table`, `view`, `dependency`, and `returnUrl`.
+- `src/server/larkBaseService.ts`: server-side Feishu Base loader backed by `lark-cli`.
+- `src/server/larkCliRecords.ts`: converts `lark-cli base +record-list` matrix output to raw records.
+- `src/app/api/tasks/route.ts`: Next API route for task data.
+- `src/app/page.tsx`: Next page shell.
+- `src/components/DashboardClient.tsx`: browser-side dashboard interactions and rendering orchestration.
 - `src/components/GanttDiagram.tsx`: SVG renderer.
 - `src/components/Toolbar.tsx`: refresh, zoom, fullscreen, SVG export, PNG export controls.
 - `src/render/svg.ts`: pure layout-to-SVG string renderer shared by preview and export.
 - `src/render/svg.test.ts`: standalone SVG rendering tests.
 - `src/export/download.ts`: file download and full-canvas SVG-to-PNG helpers.
-- `src/App.tsx`: app orchestration, data loading, layout, validation, and toolbar wiring.
 - `src/styles.css`: application and diagram styling.
 
 Current saved Git commit:
@@ -57,13 +65,13 @@ npm install
 Run local development server:
 
 ```bash
-npm run dev -- --host 0.0.0.0
+npm run dev -- --hostname 0.0.0.0 --port 5174
 ```
 
-Default local URL:
+Current real-data local URL:
 
 ```text
-http://localhost:5173/
+http://localhost:5174/?base=Hk0bbv69daOwKPsMthlcizaAnEd&table=tbloNvnFFy2KLqAX&view=vewPQ82A4Y&dependency=none
 ```
 
 Run tests:
@@ -78,7 +86,7 @@ Build:
 npm run build
 ```
 
-Known build note: Vite currently warns about large chunks, mainly because Base SDK and export dependencies are bundled. This is acceptable for the prototype, but later optimization can use dynamic imports or manual chunks.
+Known build note: `next build` with Next 16.2.10 produces build traces and `.next` output in this environment, but the command output/exit reporting currently stops after the TypeScript/static-generation phase in the agent harness. Verified working paths are `npx tsc --noEmit`, `npm test -- --run`, `npm run dev`, page HTTP 200, and `/api/tasks` returning 48 real Base records.
 
 ## Data Schema Assumptions
 
@@ -97,6 +105,15 @@ Recommended Base fields:
 - `任务类型`
 - `状态`
 - `进度`
+
+Current real Base fields used by the local API:
+
+- `所属阶段`
+- `任务名称`
+- `开始时间`
+- `计划完成时间`
+- `负责人`
+- `当前状态`
 
 For screenshot-level layout control, add or reuse a vertical layout field:
 
@@ -133,9 +150,9 @@ When optimizing, compare against the screenshot before adding generic product fe
    - Preserve date-derived x/width as the hard rule.
 
 3. Improve real Base integration:
-   - Verify actual SDK record value shapes in a Feishu plugin runtime.
-   - Confirm linked-record predecessor parsing.
-   - Add field selection UI if default field names do not match.
+   - Replace local-development `lark-cli` execution with a formal Feishu company app/service-account backend.
+   - Confirm linked-record predecessor parsing once the Base adds a `前置任务` field.
+   - Add field auto-discovery/config if default field names do not match future tables.
 
 4. Improve export quality:
    - Add export scale controls.
@@ -153,10 +170,11 @@ When optimizing, compare against the screenshot before adding generic product fe
 - Do not put layout calculations into React components.
 - Add or update tests before changing layout or validation behavior.
 - Use `apply_patch` for manual edits.
-- Do not commit generated files: `node_modules/`, `dist/`, `*.tsbuildinfo`, `vite.config.js`, `vite.config.d.ts`.
+- Do not commit generated files: `node_modules/`, `dist/`, `.next/`, `build*.log`, `*.tsbuildinfo`, `vite.config.js`, `vite.config.d.ts`.
 - Before claiming work is complete, run:
 
 ```bash
+npx tsc --noEmit
 npm test -- --run
 npm run build
 ```

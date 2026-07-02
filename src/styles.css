@@ -109,6 +109,11 @@ select {
   min-height: calc(100vh - 112px);
 }
 
+.diagram-shell.standalone {
+  display: block;
+  min-height: calc(100vh - 116px);
+}
+
 .status-strip {
   display: flex;
   align-items: center;
@@ -127,6 +132,23 @@ select {
   color: #475467;
   background: #ffffff;
   font-size: 12px;
+}
+
+.status-strip .return-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid #b2ddff;
+  border-radius: 999px;
+  padding: 0 10px;
+  color: #175cd3;
+  background: #eff8ff;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.dashboard-message {
+  margin-bottom: 10px;
 }
 
 .fullscreen .diagram-shell {
@@ -245,6 +267,7 @@ select {
 .canvas-scroll {
   overflow: auto;
   padding: 8px;
+  min-height: calc(100vh - 156px);
 }
 
 .diagram-stage {
