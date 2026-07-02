@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GanttDiagram } from './components/GanttDiagram';
 import { Toolbar } from './components/Toolbar';
-import { readTasksFromActiveBase } from './data/baseAdapter';
+import { readTasksFromActiveBase, type BaseReadMeta } from './data/baseAdapter';
 import { realBaseFieldMapping, type DependencyMode } from './data/fieldMapping';
 import { mockTasks } from './data/mockTasks';
 import { buildDiagramLayout } from './domain/layout';
@@ -20,6 +20,15 @@ const layoutOptions: LayoutOptions = {
   leftPadding: 12,
 };
 
+const emptyMeta: BaseReadMeta = {
+  environment: 'local-fallback',
+  fieldCount: 0,
+  recordCount: 0,
+  matchedFields: [],
+  missingRequiredFields: [],
+  missingOptionalFields: [],
+};
+
 export function App() {
   const [zoom, setZoom] = useState(0.78);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -27,6 +36,7 @@ export function App() {
   const [source, setSource] = useState<'base' | 'mock'>('mock');
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [dependencyMode, setDependencyMode] = useState<DependencyMode>('inferred');
+  const [readMeta, setReadMeta] = useState<BaseReadMeta>(emptyMeta);
   const layout = useMemo(() => buildDiagramLayout(tasks, layoutOptions), [tasks]);
   const issues = useMemo(() => validateTasks(tasks), [tasks]);
   const exportSvgText = useMemo(() => renderDiagramSvg(layout), [layout]);
@@ -37,6 +47,7 @@ export function App() {
 
   const refreshFromBase = async () => {
     const result = await readTasksFromActiveBase(realBaseFieldMapping, dependencyMode);
+    setReadMeta(result.meta);
     if (result.source === 'base' && result.tasks.length > 0) {
       setTasks(result.tasks);
       setSource('base');
@@ -86,7 +97,22 @@ export function App() {
             <span>依赖来源</span>
             <select
               value={dependencyMode}
-              onChange={(event) => setDependencyMode(event.target.value as DependencyMode)}
+              onChange={(event) => {
+                const nextMode = event.target.value as DependencyMode;
+                setDependencyMode(nextMode);
+                void readTasksFromActiveBase(realBaseFieldMapping, nextMode).then((result) => {
+                  setReadMeta(result.meta);
+                  if (result.source === 'base' && result.tasks.length > 0) {
+                    setTasks(result.tasks);
+                    setSource('base');
+                    setLoadMessages(result.errors);
+                    return;
+                  }
+                  setTasks(mockTasks);
+                  setSource('mock');
+                  setLoadMessages(result.errors);
+                });
+              }}
             >
               <option value="inferred">按任务逻辑推断</option>
               <option value="field">读取前置任务字段</option>
@@ -95,12 +121,16 @@ export function App() {
           </label>
           <dl>
             <div>
-              <dt>横向</dt>
-              <dd>按周时间轴</dd>
+              <dt>运行环境</dt>
+              <dd>{readMeta.environment === 'base-plugin' ? '飞书 Base 插件环境' : '本地样例回退'}</dd>
             </div>
             <div>
-              <dt>纵向</dt>
-              <dd>泳道字段控制排版行</dd>
+              <dt>字段读取</dt>
+              <dd>{source === 'base' ? `${readMeta.matchedFields.length}/${readMeta.fieldCount} 个字段已匹配` : '等待飞书插件环境'}</dd>
+            </div>
+            <div>
+              <dt>记录读取</dt>
+              <dd>{source === 'base' ? `${readMeta.recordCount} 条记录` : `${tasks.length} 条本地样例`}</dd>
             </div>
             <div>
               <dt>依赖</dt>
@@ -130,6 +160,11 @@ export function App() {
               {loadMessages.map((message) => (
                 <p key={message}>{message}</p>
               ))}
+            </div>
+          )}
+          {source === 'base' && readMeta.missingOptionalFields.length > 0 && (
+            <div className="load-messages muted">
+              <p>可选字段未匹配：{readMeta.missingOptionalFields.join('、')}</p>
             </div>
           )}
         </aside>

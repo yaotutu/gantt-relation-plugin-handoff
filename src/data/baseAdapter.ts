@@ -7,6 +7,16 @@ export interface BaseReadResult {
   source: 'base' | 'mock';
   tasks: GanttTask[];
   errors: string[];
+  meta: BaseReadMeta;
+}
+
+export interface BaseReadMeta {
+  environment: 'base-plugin' | 'local-fallback';
+  fieldCount: number;
+  recordCount: number;
+  matchedFields: string[];
+  missingRequiredFields: string[];
+  missingOptionalFields: string[];
 }
 
 export async function readTasksFromActiveBase(mapping: FieldMapping, dependencyMode: DependencyMode = 'field'): Promise<BaseReadResult> {
@@ -14,28 +24,56 @@ export async function readTasksFromActiveBase(mapping: FieldMapping, dependencyM
     const table = await bitable.base.getActiveTable();
     const fields = (await table.getFieldMetaList()) as FieldMeta[];
     const missingFields = getMissingRequiredFields(fields, mapping);
+    const metaBase = buildMeta(fields, [], mapping);
 
     if (missingFields.length > 0) {
       return {
         source: 'base',
         tasks: [],
         errors: [`当前表缺少字段：${missingFields.join('、')}`],
+        meta: { ...metaBase, missingRequiredFields: missingFields },
       };
     }
 
     const records = await readAllRecords(table);
+    const tasks = mapRecordsToTasks(records, fields, mapping, { dependencyMode });
     return {
       source: 'base',
-      tasks: mapRecordsToTasks(records, fields, mapping, { dependencyMode }),
+      tasks,
       errors: [],
+      meta: buildMeta(fields, records, mapping),
     };
   } catch (error) {
     return {
       source: 'mock',
       tasks: [],
       errors: [`未能读取当前多维表格，已使用本地样例数据：${getErrorMessage(error)}`],
+      meta: {
+        environment: 'local-fallback',
+        fieldCount: 0,
+        recordCount: 0,
+        matchedFields: [],
+        missingRequiredFields: [],
+        missingOptionalFields: [],
+      },
     };
   }
+}
+
+function buildMeta(fields: FieldMeta[], records: RawRecord[], mapping: FieldMapping): BaseReadMeta {
+  const fieldNames = new Set(fields.map((field) => field.name));
+  const desiredFields = Object.values(mapping).filter(Boolean);
+  const required = getMissingRequiredFields(fields, mapping);
+  const optional = desiredFields.filter((name) => !fieldNames.has(name) && !required.includes(name));
+
+  return {
+    environment: 'base-plugin',
+    fieldCount: fields.length,
+    recordCount: records.length,
+    matchedFields: desiredFields.filter((name) => fieldNames.has(name)),
+    missingRequiredFields: required,
+    missingOptionalFields: optional,
+  };
 }
 
 async function readAllRecords(table: { getRecords: (params: { pageSize: number; pageToken?: string }) => Promise<unknown> }) {

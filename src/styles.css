@@ -216,6 +216,12 @@ select {
   line-height: 1.5;
 }
 
+.load-messages.muted p {
+  border-color: #e4e7ec;
+  color: #667085;
+  background: #f9fafb;
+}
+
 .canvas-scroll {
   overflow: auto;
   padding: 8px;
