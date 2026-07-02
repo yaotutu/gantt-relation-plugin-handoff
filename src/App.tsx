@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GanttDiagram } from './components/GanttDiagram';
 import { Toolbar } from './components/Toolbar';
 import { readTasksFromActiveBase } from './data/baseAdapter';
@@ -7,7 +7,8 @@ import { mockTasks } from './data/mockTasks';
 import { buildDiagramLayout } from './domain/layout';
 import type { GanttTask, LayoutOptions } from './domain/types';
 import { validateTasks } from './domain/validation';
-import { downloadNodeAsPng, downloadTextFile, serializeSvg } from './export/download';
+import { downloadSvgAsPng, downloadTextFile } from './export/download';
+import { renderDiagramSvg } from './render/svg';
 
 const layoutOptions: LayoutOptions = {
   weekWidth: 240,
@@ -25,9 +26,9 @@ export function App() {
   const [tasks, setTasks] = useState<GanttTask[]>(mockTasks);
   const [source, setSource] = useState<'base' | 'mock'>('mock');
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
-  const exportRef = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => buildDiagramLayout(tasks, layoutOptions), [tasks]);
   const issues = useMemo(() => validateTasks(tasks), [tasks]);
+  const exportSvgText = useMemo(() => renderDiagramSvg(layout), [layout]);
 
   useEffect(() => {
     void refreshFromBase();
@@ -48,14 +49,11 @@ export function App() {
   };
 
   const exportSvg = () => {
-    const svg = exportRef.current?.querySelector('svg');
-    if (!svg) return;
-    downloadTextFile('gantt-relation.svg', serializeSvg(svg), 'image/svg+xml;charset=utf-8');
+    downloadTextFile('gantt-relation.svg', exportSvgText, 'image/svg+xml;charset=utf-8');
   };
 
   const exportPng = async () => {
-    if (!exportRef.current) return;
-    await downloadNodeAsPng('gantt-relation.png', exportRef.current);
+    await downloadSvgAsPng('gantt-relation.png', exportSvgText, layout.width, layout.height, 3);
   };
 
   return (
@@ -123,7 +121,7 @@ export function App() {
             </div>
           )}
         </aside>
-        <div className="canvas-scroll" ref={exportRef}>
+        <div className="canvas-scroll">
           <GanttDiagram layout={layout} issues={issues} zoom={zoom} />
         </div>
       </section>

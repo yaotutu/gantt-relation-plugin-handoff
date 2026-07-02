@@ -34,7 +34,9 @@ Important files:
 - `src/data/fieldMapping.ts`: default field names for the recommended task table schema.
 - `src/components/GanttDiagram.tsx`: SVG renderer.
 - `src/components/Toolbar.tsx`: refresh, zoom, fullscreen, SVG export, PNG export controls.
-- `src/export/download.ts`: SVG serialization and PNG download helpers.
+- `src/render/svg.ts`: pure layout-to-SVG string renderer shared by preview and export.
+- `src/render/svg.test.ts`: standalone SVG rendering tests.
+- `src/export/download.ts`: file download and full-canvas SVG-to-PNG helpers.
 - `src/App.tsx`: app orchestration, data loading, layout, validation, and toolbar wiring.
 - `src/styles.css`: application and diagram styling.
 
@@ -137,7 +139,8 @@ When optimizing, compare against the screenshot before adding generic product fe
 
 4. Improve export quality:
    - Add export scale controls.
-   - Ensure PNG export captures the full wide canvas, not only the viewport.
+   - PNG export now renders the full SVG canvas rather than the visible scroll viewport.
+   - Add UI controls for PNG scale and export filename.
    - Consider standalone HTML export later.
 
 5. Improve visual fidelity:
