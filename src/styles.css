@@ -1,0 +1,272 @@
+:root {
+  color: #1f2937;
+  background: #f3f5f8;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: 12px;
+}
+
+.app-shell.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #f5f7fb;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.app-header p {
+  margin: 4px 0 0;
+  color: #667085;
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  color: #344054;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  border-color: #98a2b3;
+  background: #f9fafb;
+}
+
+.toolbar-segment {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.toolbar-segment button {
+  border: 0;
+  border-radius: 0;
+}
+
+.zoom-label {
+  width: 48px;
+  text-align: center;
+  font-size: 12px;
+  color: #475467;
+}
+
+.diagram-shell {
+  display: grid;
+  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+  gap: 12px;
+  min-height: calc(100vh - 78px);
+}
+
+.fullscreen .diagram-shell {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.fullscreen .config-panel {
+  display: none;
+}
+
+.config-panel,
+.canvas-scroll {
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.config-panel {
+  padding: 14px;
+}
+
+.config-panel h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.config-panel dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.config-panel dl div {
+  display: grid;
+  gap: 3px;
+}
+
+.config-panel dt {
+  color: #667085;
+  font-size: 12px;
+}
+
+.config-panel dd {
+  margin: 0;
+  font-size: 13px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.summary-grid div {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid #e4e7ec;
+  border-radius: 7px;
+}
+
+.summary-grid strong {
+  font-size: 18px;
+}
+
+.summary-grid span {
+  color: #667085;
+  font-size: 12px;
+}
+
+.load-messages {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.load-messages p {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #fedf89;
+  border-radius: 7px;
+  color: #93370d;
+  background: #fffcf5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.canvas-scroll {
+  overflow: auto;
+  padding: 8px;
+}
+
+.diagram-stage {
+  position: relative;
+  transform-origin: top left;
+}
+
+.gantt-svg {
+  display: block;
+}
+
+.week-label {
+  fill: #101828;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.lane-label {
+  fill: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.task-title {
+  fill: #1f2937;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.task-owner {
+  fill: #475467;
+  font-size: 7px;
+}
+
+.issue-panel {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 6px;
+  max-width: 360px;
+}
+
+.issue-item {
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  box-shadow: 0 8px 20px rgb(16 24 40 / 12%);
+}
+
+.issue-item.error {
+  border: 1px solid #fecdca;
+  color: #b42318;
+  background: #fffbfa;
+}
+
+.issue-item.warning {
+  border: 1px solid #fedf89;
+  color: #93370d;
+  background: #fffcf5;
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .diagram-shell {
+    grid-template-columns: 1fr;
+  }
+}
