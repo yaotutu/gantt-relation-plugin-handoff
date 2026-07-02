@@ -37,7 +37,7 @@ export function App() {
   const [tasks, setTasks] = useState<GanttTask[]>(mockTasks);
   const [source, setSource] = useState<'base' | 'mock'>('mock');
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
-  const [dependencyMode, setDependencyMode] = useState<DependencyMode>('inferred');
+  const [dependencyMode, setDependencyMode] = useState<DependencyMode>('none');
   const [readMeta, setReadMeta] = useState<BaseReadMeta>(emptyMeta);
   const layout = useMemo(() => buildDiagramLayout(tasks, layoutOptions), [tasks]);
   const issues = useMemo(() => validateTasks(tasks), [tasks]);
@@ -54,6 +54,13 @@ export function App() {
       setTasks(result.tasks);
       setSource('base');
       setLoadMessages(result.errors);
+      return;
+    }
+
+    if (result.meta.environment === 'base-plugin') {
+      setTasks(result.tasks);
+      setSource('base');
+      setLoadMessages(result.errors.length > 0 ? result.errors : ['当前表没有读取到可渲染记录']);
       return;
     }
 
@@ -112,21 +119,27 @@ export function App() {
                   setDependencyMode(nextMode);
                   void readTasksFromActiveBase(realBaseFieldMapping, nextMode).then((result) => {
                     setReadMeta(result.meta);
-                    if (result.source === 'base' && result.tasks.length > 0) {
-                      setTasks(result.tasks);
-                      setSource('base');
-                      setLoadMessages(result.errors);
-                      return;
-                    }
-                    setTasks(mockTasks);
-                    setSource('mock');
+                  if (result.source === 'base' && result.tasks.length > 0) {
+                    setTasks(result.tasks);
+                    setSource('base');
                     setLoadMessages(result.errors);
+                    return;
+                  }
+                  if (result.meta.environment === 'base-plugin') {
+                    setTasks(result.tasks);
+                    setSource('base');
+                    setLoadMessages(result.errors.length > 0 ? result.errors : ['当前表没有读取到可渲染记录']);
+                    return;
+                  }
+                  setTasks(mockTasks);
+                  setSource('mock');
+                  setLoadMessages(result.errors);
                   });
                 }}
               >
-                <option value="inferred">按任务逻辑推断</option>
-                <option value="field">读取前置任务字段</option>
-                <option value="none">不显示依赖</option>
+              <option value="field">读取前置任务字段</option>
+              <option value="inferred">按任务逻辑推断</option>
+              <option value="none">不显示依赖</option>
               </select>
             </label>
             <dl>

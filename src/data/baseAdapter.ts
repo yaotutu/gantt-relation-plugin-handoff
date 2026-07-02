@@ -83,6 +83,7 @@ function buildMeta(fields: FieldMeta[], records: RawRecord[], mapping: FieldMapp
 
 async function readAllRecords(table: {
   getActiveView?: () => Promise<{
+    id?: string;
     getName: () => Promise<string>;
     getVisibleRecordIdList: () => Promise<Array<string | undefined>>;
   }>;
@@ -113,6 +114,7 @@ async function readAllRecords(table: {
 
 async function readActiveViewRecords(table: {
   getActiveView?: () => Promise<{
+    id?: string;
     getName: () => Promise<string>;
     getVisibleRecordIdList: () => Promise<Array<string | undefined>>;
   }>;
@@ -127,10 +129,13 @@ async function readActiveViewRecords(table: {
     if (recordIds.length === 0) return { records: [], viewName };
     const records = await table.getRecordsByIds(recordIds, true);
     const recordById = new Map(records.map((record) => [record.recordId ?? record.id, record]));
-    return { records: recordIds.map((id) => recordById.get(id)).filter((record): record is RawRecord => Boolean(record)), viewName };
+    const orderedRecords = recordIds.map((id) => recordById.get(id)).filter((record): record is RawRecord => Boolean(record));
+    if (orderedRecords.length > 0) return { records: orderedRecords, viewName };
   } catch {
     return undefined;
   }
+
+  return undefined;
 }
 
 function getErrorMessage(error: unknown): string {
