@@ -12,6 +12,8 @@ export interface FieldMapping {
   progress: string;
 }
 
+export type DependencyMode = 'field' | 'inferred' | 'none';
+
 export const defaultFieldMapping: FieldMapping = {
   id: '任务ID',
   name: '任务名称',
@@ -23,5 +25,19 @@ export const defaultFieldMapping: FieldMapping = {
   order: '排序',
   type: '任务类型',
   status: '状态',
+  progress: '进度',
+};
+
+export const realBaseFieldMapping: FieldMapping = {
+  id: '任务ID',
+  name: '任务名称',
+  start: '开始时间',
+  end: '计划完成时间',
+  predecessors: '前置任务',
+  owner: '负责人',
+  lane: '排版行',
+  order: '图中排序',
+  type: '颜色分类',
+  status: '当前状态',
   progress: '进度',
 };

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GanttDiagram } from './components/GanttDiagram';
 import { Toolbar } from './components/Toolbar';
 import { readTasksFromActiveBase } from './data/baseAdapter';
-import { defaultFieldMapping } from './data/fieldMapping';
+import { realBaseFieldMapping, type DependencyMode } from './data/fieldMapping';
 import { mockTasks } from './data/mockTasks';
 import { buildDiagramLayout } from './domain/layout';
 import type { GanttTask, LayoutOptions } from './domain/types';
@@ -26,6 +26,7 @@ export function App() {
   const [tasks, setTasks] = useState<GanttTask[]>(mockTasks);
   const [source, setSource] = useState<'base' | 'mock'>('mock');
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
+  const [dependencyMode, setDependencyMode] = useState<DependencyMode>('inferred');
   const layout = useMemo(() => buildDiagramLayout(tasks, layoutOptions), [tasks]);
   const issues = useMemo(() => validateTasks(tasks), [tasks]);
   const exportSvgText = useMemo(() => renderDiagramSvg(layout), [layout]);
@@ -35,7 +36,7 @@ export function App() {
   }, []);
 
   const refreshFromBase = async () => {
-    const result = await readTasksFromActiveBase(defaultFieldMapping);
+    const result = await readTasksFromActiveBase(realBaseFieldMapping, dependencyMode);
     if (result.source === 'base' && result.tasks.length > 0) {
       setTasks(result.tasks);
       setSource('base');
@@ -81,6 +82,17 @@ export function App() {
       <section className="diagram-shell">
         <aside className="config-panel">
           <h2>目标图还原</h2>
+          <label className="field-control">
+            <span>依赖来源</span>
+            <select
+              value={dependencyMode}
+              onChange={(event) => setDependencyMode(event.target.value as DependencyMode)}
+            >
+              <option value="inferred">按任务逻辑推断</option>
+              <option value="field">读取前置任务字段</option>
+              <option value="none">不显示依赖</option>
+            </select>
+          </label>
           <dl>
             <div>
               <dt>横向</dt>
@@ -92,7 +104,7 @@ export function App() {
             </div>
             <div>
               <dt>依赖</dt>
-              <dd>真实样例中暂按任务逻辑推断</dd>
+              <dd>{dependencyMode === 'inferred' ? '按任务逻辑推断' : dependencyMode === 'field' ? '读取前置任务字段' : '不显示依赖'}</dd>
             </div>
             <div>
               <dt>输出</dt>
