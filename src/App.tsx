@@ -122,7 +122,7 @@ export function App() {
           )}
         </aside>
         <div className="canvas-scroll">
-          <GanttDiagram layout={layout} issues={issues} zoom={zoom} />
+          <GanttDiagram layout={layout} zoom={zoom} />
         </div>
       </section>
     </main>

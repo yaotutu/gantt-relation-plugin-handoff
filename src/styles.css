@@ -232,34 +232,6 @@ select {
   font-size: 7px;
 }
 
-.issue-panel {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: grid;
-  gap: 6px;
-  max-width: 360px;
-}
-
-.issue-item {
-  padding: 7px 9px;
-  border-radius: 7px;
-  font-size: 12px;
-  box-shadow: 0 8px 20px rgb(16 24 40 / 12%);
-}
-
-.issue-item.error {
-  border: 1px solid #fecdca;
-  color: #b42318;
-  background: #fffbfa;
-}
-
-.issue-item.warning {
-  border: 1px solid #fedf89;
-  color: #93370d;
-  background: #fffcf5;
-}
-
 @media (max-width: 720px) {
   .app-header {
     align-items: flex-start;
