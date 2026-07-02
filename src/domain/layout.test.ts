@@ -76,6 +76,51 @@ describe('buildDiagramLayout', () => {
     );
   });
 
+  it('orders lanes and unordered tasks chronologically by default', () => {
+    const layout = buildDiagramLayout(
+      [
+        {
+          id: 'late',
+          name: '后期任务',
+          start: '2026-09-01',
+          end: '2026-09-05',
+          lane: '建设',
+        },
+        {
+          id: 'early',
+          name: '启动任务',
+          start: '2026-07-01',
+          end: '2026-07-03',
+          lane: '启动',
+        },
+        {
+          id: 'middle-late',
+          name: '方案后置',
+          start: '2026-08-10',
+          end: '2026-08-15',
+          lane: '方案',
+        },
+        {
+          id: 'middle-early',
+          name: '方案前置',
+          start: '2026-07-20',
+          end: '2026-07-25',
+          lane: '方案',
+        },
+      ],
+      options,
+    );
+
+    expect(layout.lanes.map((lane) => lane.name)).toEqual(['启动', '方案', '建设']);
+    expect(layout.lanes.find((lane) => lane.name === '方案')?.taskIds).toEqual([
+      'middle-early',
+      'middle-late',
+    ]);
+    expect(layout.bars.find((bar) => bar.task.id === 'early')?.y).toBeLessThan(
+      layout.bars.find((bar) => bar.task.id === 'late')?.y ?? 0,
+    );
+  });
+
   it('creates orthogonal dependency paths from predecessor to successor', () => {
     const layout = buildDiagramLayout(tasks, options);
 

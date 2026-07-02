@@ -14,6 +14,8 @@ export interface BaseReadMeta {
   environment: 'base-plugin' | 'local-fallback';
   fieldCount: number;
   recordCount: number;
+  viewName?: string;
+  recordScope: 'active-view' | 'table' | 'none';
   matchedFields: string[];
   missingRequiredFields: string[];
   missingOptionalFields: string[];
@@ -35,13 +37,13 @@ export async function readTasksFromActiveBase(mapping: FieldMapping, dependencyM
       };
     }
 
-    const records = await readAllRecords(table);
+    const { records, viewName } = await readAllRecords(table);
     const tasks = mapRecordsToTasks(records, fields, mapping, { dependencyMode });
     return {
       source: 'base',
       tasks,
       errors: [],
-      meta: buildMeta(fields, records, mapping),
+      meta: buildMeta(fields, records, mapping, viewName),
     };
   } catch (error) {
     return {
@@ -52,6 +54,7 @@ export async function readTasksFromActiveBase(mapping: FieldMapping, dependencyM
         environment: 'local-fallback',
         fieldCount: 0,
         recordCount: 0,
+        recordScope: 'none',
         matchedFields: [],
         missingRequiredFields: [],
         missingOptionalFields: [],
@@ -60,7 +63,7 @@ export async function readTasksFromActiveBase(mapping: FieldMapping, dependencyM
   }
 }
 
-function buildMeta(fields: FieldMeta[], records: RawRecord[], mapping: FieldMapping): BaseReadMeta {
+function buildMeta(fields: FieldMeta[], records: RawRecord[], mapping: FieldMapping, viewName?: string): BaseReadMeta {
   const fieldNames = new Set(fields.map((field) => field.name));
   const desiredFields = Object.values(mapping).filter(Boolean);
   const required = getMissingRequiredFields(fields, mapping);
@@ -70,13 +73,25 @@ function buildMeta(fields: FieldMeta[], records: RawRecord[], mapping: FieldMapp
     environment: 'base-plugin',
     fieldCount: fields.length,
     recordCount: records.length,
+    viewName,
+    recordScope: viewName ? 'active-view' : 'table',
     matchedFields: desiredFields.filter((name) => fieldNames.has(name)),
     missingRequiredFields: required,
     missingOptionalFields: optional,
   };
 }
 
-async function readAllRecords(table: { getRecords: (params: { pageSize: number; pageToken?: string }) => Promise<unknown> }) {
+async function readAllRecords(table: {
+  getActiveView?: () => Promise<{
+    getName: () => Promise<string>;
+    getVisibleRecordIdList: () => Promise<Array<string | undefined>>;
+  }>;
+  getRecordsByIds?: (recordIds: string[], refreshLinkValue?: boolean) => Promise<RawRecord[]>;
+  getRecords: (params: { pageSize: number; pageToken?: string }) => Promise<unknown>;
+}): Promise<{ records: RawRecord[]; viewName?: string }> {
+  const activeViewRecords = await readActiveViewRecords(table);
+  if (activeViewRecords) return activeViewRecords;
+
   const records: RawRecord[] = [];
   let pageToken: string | undefined;
 
@@ -93,7 +108,29 @@ async function readAllRecords(table: { getRecords: (params: { pageSize: number; 
     if (!(page.hasMore ?? page.has_more)) break;
   } while (pageToken);
 
-  return records;
+  return { records };
+}
+
+async function readActiveViewRecords(table: {
+  getActiveView?: () => Promise<{
+    getName: () => Promise<string>;
+    getVisibleRecordIdList: () => Promise<Array<string | undefined>>;
+  }>;
+  getRecordsByIds?: (recordIds: string[], refreshLinkValue?: boolean) => Promise<RawRecord[]>;
+}): Promise<{ records: RawRecord[]; viewName?: string } | undefined> {
+  if (!table.getActiveView || !table.getRecordsByIds) return undefined;
+
+  try {
+    const view = await table.getActiveView();
+    const viewName = await view.getName();
+    const recordIds = (await view.getVisibleRecordIdList()).filter((id): id is string => Boolean(id));
+    if (recordIds.length === 0) return { records: [], viewName };
+    const records = await table.getRecordsByIds(recordIds, true);
+    const recordById = new Map(records.map((record) => [record.recordId ?? record.id, record]));
+    return { records: recordIds.map((id) => recordById.get(id)).filter((record): record is RawRecord => Boolean(record)), viewName };
+  } catch {
+    return undefined;
+  }
 }
 
 function getErrorMessage(error: unknown): string {

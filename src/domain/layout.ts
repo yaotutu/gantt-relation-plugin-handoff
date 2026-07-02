@@ -68,7 +68,12 @@ function buildWeeks(
 }
 
 function buildLanes(tasks: GanttTask[], options: LayoutOptions): LaneLayout[] {
-  const laneNames = unique(tasks.map((task) => task.lane || DEFAULT_LANE));
+  const laneNames = unique(tasks.map((task) => task.lane || DEFAULT_LANE)).sort((a, b) => {
+    const aStart = laneStartTime(tasks, a);
+    const bStart = laneStartTime(tasks, b);
+    if (aStart !== bStart) return aStart - bStart;
+    return a.localeCompare(b, 'zh-Hans-CN');
+  });
   let currentY = options.topPadding;
 
   return laneNames.map((name) => {
@@ -137,7 +142,27 @@ function buildEdges(tasks: GanttTask[], bars: TaskBar[]): DependencyEdge[] {
 function tasksInLane(tasks: GanttTask[], lane: string): GanttTask[] {
   return [...tasks]
     .filter((task) => (task.lane || DEFAULT_LANE) === lane)
-    .sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
+    .sort(compareTasksForLane);
+}
+
+function compareTasksForLane(a: GanttTask, b: GanttTask): number {
+  if (a.order != null || b.order != null) {
+    return (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
+  }
+
+  const startDiff = parseDate(a.start).getTime() - parseDate(b.start).getTime();
+  if (startDiff !== 0) return startDiff;
+  const endDiff = parseDate(a.end).getTime() - parseDate(b.end).getTime();
+  if (endDiff !== 0) return endDiff;
+  return a.name.localeCompare(b.name, 'zh-Hans-CN');
+}
+
+function laneStartTime(tasks: GanttTask[], lane: string): number {
+  return Math.min(
+    ...tasks
+      .filter((task) => (task.lane || DEFAULT_LANE) === lane)
+      .map((task) => parseDate(task.start).getTime()),
+  );
 }
 
 function minTaskDate(tasks: GanttTask[], key: 'start' | 'end'): Date {

@@ -25,6 +25,7 @@ const emptyMeta: BaseReadMeta = {
   environment: 'local-fallback',
   fieldCount: 0,
   recordCount: 0,
+  recordScope: 'none',
   matchedFields: [],
   missingRequiredFields: [],
   missingOptionalFields: [],
@@ -97,6 +98,7 @@ export function App() {
           <span>{source === 'base' ? `${readMeta.recordCount} 条记录` : `${tasks.length} 条样例`}</span>
           <span>{layout.edges.length} 条依赖</span>
           <span>{source === 'base' ? `${readMeta.matchedFields.length}/${readMeta.fieldCount} 字段匹配` : '未连接 Base SDK'}</span>
+          {source === 'base' && <span>{readMeta.recordScope === 'active-view' ? `当前视图：${readMeta.viewName}` : '全表记录'}</span>}
         </section>
         <section className="diagram-shell">
           <aside className="config-panel">
@@ -137,9 +139,13 @@ export function App() {
                 <dd>{source === 'base' ? `${readMeta.matchedFields.length}/${readMeta.fieldCount} 个字段已匹配` : '等待飞书插件环境'}</dd>
               </div>
               <div>
-                <dt>记录读取</dt>
-                <dd>{source === 'base' ? `${readMeta.recordCount} 条记录` : `${tasks.length} 条本地样例`}</dd>
-              </div>
+              <dt>记录读取</dt>
+              <dd>
+                {source === 'base'
+                  ? `${readMeta.recordCount} 条${readMeta.recordScope === 'active-view' ? `，来自 ${readMeta.viewName}` : '，来自全表'}`
+                  : `${tasks.length} 条本地样例`}
+              </dd>
+            </div>
               <div>
                 <dt>依赖</dt>
                 <dd>{dependencyMode === 'inferred' ? '按任务逻辑推断' : dependencyMode === 'field' ? '读取前置任务字段' : '不显示依赖'}</dd>
