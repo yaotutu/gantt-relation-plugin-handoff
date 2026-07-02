@@ -92,7 +92,7 @@ export function App() {
             </div>
             <div>
               <dt>依赖</dt>
-              <dd>前置任务折线连接</dd>
+              <dd>真实样例中暂按任务逻辑推断</dd>
             </div>
             <div>
               <dt>输出</dt>
