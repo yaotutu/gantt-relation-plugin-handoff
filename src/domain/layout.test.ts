@@ -121,11 +121,11 @@ describe('buildDiagramLayout', () => {
     );
   });
 
-  it('creates orthogonal dependency paths from predecessor to successor', () => {
+  it('creates orthogonal dependency paths with entry side chosen by relative position', () => {
     const layout = buildDiagramLayout(tasks, options);
 
     expect(layout.edges).toHaveLength(2);
     expect(layout.edges[0]).toMatchObject({ id: 'req->dev', from: 'req', to: 'dev' });
-    expect(layout.edges[0].path).toMatch(/^M \d+ \d+ L \d+ \d+ L \d+ \d+ L \d+ \d+$/);
+    expect(layout.edges[0].path).toMatch(/^M \d+ \d+( L \d+ \d+){2,4}$/);
   });
 });
