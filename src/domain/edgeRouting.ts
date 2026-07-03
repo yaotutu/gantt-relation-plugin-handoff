@@ -88,15 +88,15 @@ export function assignPorts(drafts: EdgeDraft[]): Map<string, PortAssignment> {
   const startByEdge = new Map<string, { y: number; index: number }>();
   const endByEdge = new Map<string, { y: number; index: number }>();
 
-  // Source side: share a short horizontal trunk from the bar center, but keep
-  // an index so each edge can diverge at its own pivot x.
+  // Source side: each outgoing line gets its own port on the right edge,
+  // distributed from top to bottom by target position so lines cross less.
   outgoingBySource.forEach((edges) => {
     const bar = edges[0].fromBar;
-    const centerY = bar.y + bar.height / 2;
-    // Sort by target vertical position so upper targets turn earlier.
+    // Sort by target vertical position so upper targets get upper source ports.
     edges.sort((a, b) => a.toBar.y - b.toBar.y);
+    const ys = distributePositions(bar.y + 4, bar.y + bar.height - 4, edges.length);
     edges.forEach((edge, index) => {
-      startByEdge.set(edge.id, { y: centerY, index });
+      startByEdge.set(edge.id, { y: ys[index], index });
     });
   });
 
