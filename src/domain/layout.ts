@@ -112,31 +112,125 @@ function buildBars(
   );
 }
 
+interface EdgeDraft {
+  id: string;
+  from: string;
+  to: string;
+  fromBar: TaskBar;
+  toBar: TaskBar;
+}
+
 function buildEdges(tasks: GanttTask[], bars: TaskBar[]): DependencyEdge[] {
   const barById = new Map(bars.map((bar) => [bar.task.id, bar]));
 
-  return tasks.flatMap((task) =>
-    (task.predecessors ?? []).flatMap((predecessorId) => {
+  const drafts: EdgeDraft[] = [];
+  tasks.forEach((task) => {
+    (task.predecessors ?? []).forEach((predecessorId) => {
       const from = barById.get(predecessorId);
       const to = barById.get(task.id);
-      if (!from || !to) return [];
-
-      const startX = from.x + from.width;
-      const startY = from.y + from.height / 2;
-      const endX = to.x;
-      const endY = to.y + to.height / 2;
-      const midX = Math.max(startX + 18, startX + (endX - startX) / 2);
-
-      return {
+      if (!from || !to) return;
+      drafts.push({
         id: `${predecessorId}->${task.id}`,
         from: predecessorId,
         to: task.id,
-        path: `M ${round(startX)} ${round(startY)} L ${round(midX)} ${round(startY)} L ${round(
-          midX,
-        )} ${round(endY)} L ${round(endX)} ${round(endY)}`,
-      };
-    }),
-  );
+        fromBar: from,
+        toBar: to,
+      });
+    });
+  });
+
+  const outgoingBySource = groupBy(drafts, (d) => d.from);
+  const incomingByTarget = groupBy(drafts, (d) => d.to);
+
+  const startByEdge = new Map<string, { y: number; index: number }>();
+  const endByEdge = new Map<string, { y: number; index: number }>();
+
+  // Source side stays tidy: all outgoing lines start from the bar center and
+  // share a short horizontal trunk before diverging at their own pivot x.
+  outgoingBySource.forEach((edges) => {
+    const bar = edges[0].fromBar;
+    const centerY = bar.y + bar.height / 2;
+    // Sort by target vertical position so upper targets turn earlier.
+    edges.sort((a, b) => a.toBar.y - b.toBar.y);
+    edges.forEach((edge, index) => {
+      startByEdge.set(edge.id, { y: centerY, index });
+    });
+  });
+
+  // Target side must be independent: each incoming line gets its own port on
+  // the left edge of the target bar, distributed from top to bottom.
+  incomingByTarget.forEach((edges) => {
+    const bar = edges[0].toBar;
+    // Sort by source vertical position so ports are assigned consistently.
+    edges.sort((a, b) => a.fromBar.y - b.fromBar.y);
+    const ys = distributePositions(bar.y + 4, bar.y + bar.height - 4, edges.length);
+    edges.forEach((edge, index) => {
+      endByEdge.set(edge.id, { y: ys[index], index });
+    });
+  });
+
+  const baseMargin = 18;
+  const horizontalStep = 16;
+  const blockerMargin = 8;
+
+  return drafts.map((draft) => {
+    const { fromBar, toBar } = draft;
+    const startX = fromBar.x + fromBar.width;
+    const startInfo = startByEdge.get(draft.id) ?? { y: fromBar.y + fromBar.height / 2, index: 0 };
+    const endX = toBar.x;
+    const endInfo = endByEdge.get(draft.id) ?? { y: toBar.y + toBar.height / 2, index: 0 };
+
+    const preferredPivot = startX + baseMargin + startInfo.index * horizontalStep;
+    const yLow = Math.min(startInfo.y, endInfo.y);
+    const yHigh = Math.max(startInfo.y, endInfo.y);
+
+    // Push the vertical segment to the right until it no longer passes through
+    // any intermediate task bar between the source and target rows.
+    let pivotX = preferredPivot;
+    for (let i = 0; i < 10; i++) {
+      let pushed = false;
+      for (const bar of bars) {
+        if (bar.task.id === fromBar.task.id || bar.task.id === toBar.task.id) continue;
+        if (bar.y + bar.height < yLow || bar.y > yHigh) continue;
+        if (pivotX >= bar.x - blockerMargin && pivotX <= bar.x + bar.width + blockerMargin) {
+          pivotX = Math.max(pivotX, bar.x + bar.width + blockerMargin);
+          pushed = true;
+        }
+      }
+      if (!pushed) break;
+    }
+
+    pivotX = Math.max(startX + baseMargin, pivotX);
+
+    return {
+      id: draft.id,
+      from: draft.from,
+      to: draft.to,
+      path: `M ${round(startX)} ${round(startInfo.y)} L ${round(pivotX)} ${round(
+        startInfo.y,
+      )} L ${round(pivotX)} ${round(endInfo.y)} L ${round(endX)} ${round(endInfo.y)}`,
+    };
+  });
+}
+
+/**
+ * Distribute n positions evenly between [min, max].
+ */
+function distributePositions(min: number, max: number, count: number): number[] {
+  if (count <= 1) return [(min + max) / 2];
+  const step = (max - min) / (count - 1);
+  return Array.from({ length: count }, (_, i) => min + i * step);
+}
+
+function groupBy<T, K>(items: T[], keyFn: (item: T) => K): Map<K, T[]> {
+  const map = new Map<K, T[]>();
+  items.forEach((item) => {
+    const key = keyFn(item);
+    const list = map.get(key) ?? [];
+    list.push(item);
+    map.set(key, list);
+  });
+  return map;
 }
 
 function tasksInLane(tasks: GanttTask[], lane: string): GanttTask[] {

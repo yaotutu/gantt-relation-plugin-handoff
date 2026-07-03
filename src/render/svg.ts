@@ -25,7 +25,7 @@ export function renderDiagramSvg(layout: DiagramLayout, options: RenderSvgOption
     `<svg xmlns="http://www.w3.org/2000/svg"${className} viewBox="0 0 ${layout.width} ${layout.height}" width="${width}" height="${height}" role="img" aria-label="甘特关系图">`,
     '<defs>',
     '<marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">',
-    '<path d="M0,0 L0,6 L8,3 z" fill="#000000" />',
+    '<path d="M0,0 L9,3 L0,6 z" fill="#000000" />',
     '</marker>',
     '</defs>',
     `<rect width="${layout.width}" height="${layout.height}" fill="#ffffff" />`,
@@ -37,10 +37,10 @@ export function renderDiagramSvg(layout: DiagramLayout, options: RenderSvgOption
       '</g>',
     ]),
     `<line x1="0" y1="52" x2="${layout.width}" y2="52" stroke="#e5e7eb" />`,
-    '<g fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)">',
+    ...layout.bars.map(renderTaskBar),
+    '<g fill="none" stroke="#000000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">',
     ...layout.edges.map((edge) => `<path d="${escapeAttribute(edge.path)}" />`),
     '</g>',
-    ...layout.bars.map(renderTaskBar),
     '</svg>',
   ].join('');
 }
