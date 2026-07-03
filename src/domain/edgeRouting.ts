@@ -31,8 +31,8 @@ export interface PortAssignment {
   endIndex: number;
 }
 
-const BASE_MARGIN = 18;
-const HORIZONTAL_STEP = 16;
+const BASE_MARGIN = 24;
+const HORIZONTAL_STEP = 32;
 const BLOCKER_MARGIN = 8;
 
 /**
