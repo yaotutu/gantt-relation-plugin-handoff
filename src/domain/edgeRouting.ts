@@ -157,7 +157,7 @@ export function routeEdges(
     };
 
     const { startPort, endPort } = assignment;
-    const pivotX = choosePivotX(startPort, endPort, assignment.startIndex, bars);
+    const pivotX = choosePivotX(draft.fromBar, draft.toBar, startPort, endPort, assignment.startIndex, bars);
 
     return {
       id: draft.id,
@@ -173,6 +173,8 @@ export function routeEdges(
 }
 
 function choosePivotX(
+  fromBar: TaskBar,
+  toBar: TaskBar,
   startPort: Port,
   endPort: Port,
   startIndex: number,
@@ -186,6 +188,7 @@ function choosePivotX(
   for (let i = 0; i < 10; i++) {
     let pushed = false;
     for (const bar of bars) {
+      if (bar.task.id === fromBar.task.id || bar.task.id === toBar.task.id) continue;
       if (bar.y + bar.height < yLow || bar.y > yHigh) continue;
       if (pivotX >= bar.x - BLOCKER_MARGIN && pivotX <= bar.x + bar.width + BLOCKER_MARGIN) {
         pivotX = Math.max(pivotX, bar.x + bar.width + BLOCKER_MARGIN);
