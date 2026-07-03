@@ -10,6 +10,8 @@
     "start": "next start"
   },
   "dependencies": {
+    "@svar-ui/react-gantt": "^2.7.1",
+    "frappe-gantt": "^1.2.2",
     "lucide-react": "^0.468.0",
     "next": "^16.2.10",
     "react": "^19.2.7",

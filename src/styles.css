@@ -1,3 +1,5 @@
+@import url("../node_modules/frappe-gantt/dist/frappe-gantt.css");
+
 :root {
   color: #1f2937;
   background: #f3f5f8;
@@ -340,4 +342,71 @@ select {
   .canvas-scroll {
     min-height: 360px;
   }
+}
+
+/* Spike pages */
+.spike-shell {
+  min-height: 100vh;
+  padding: 12px;
+  background: #f5f7fb;
+}
+
+.spike-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.spike-header h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.spike-back {
+  font-size: 13px;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.spike-status {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: #475467;
+  margin-bottom: 10px;
+}
+
+.spike-error {
+  color: #b42318;
+}
+
+.spike-loading {
+  padding: 24px;
+  color: #475467;
+  font-size: 14px;
+}
+
+.spike-canvas {
+  background: #fff;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  overflow: auto;
+  min-height: 600px;
+}
+
+.svar-canvas .wx-gantt {
+  min-height: 600px;
+}
+
+.frappe-canvas .gantt-container {
+  min-height: 600px;
+}
+
+.spike-popup {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #1f2937;
 }

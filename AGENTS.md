@@ -2,7 +2,7 @@
 
 ## Project Goal
 
-Build a Feishu Base-driven standalone project dependency gantt dashboard. The target visual is the user's screenshot: weekly timeline across the top, compact task bars, pale gray requirement blocks, pale green development blocks, owner chips inside bars, and thin orthogonal dependency lines across systems and weeks.
+Build a Feishu Base-driven standalone project dependency gantt dashboard. The target visual is the user's screenshot (now saved at `docs/target-screenshot.png`): weekly timeline across the top, compact task bars, pale gray requirement blocks, pale green development blocks, owner chips inside bars, and thin orthogonal dependency lines across systems and weeks.
 
 This is not a generic gantt chart and not a generic DAG layout. The timeline is the hard horizontal constraint; vertical placement should be controlled by table fields so the output can match an intentionally arranged project relationship diagram.
 

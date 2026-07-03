@@ -12,13 +12,13 @@ import { downloadSvgAsPng, downloadTextFile } from '../export/download';
 import { renderDiagramSvg } from '../render/svg';
 
 const layoutOptions: LayoutOptions = {
-  weekWidth: 240,
+  weekWidth: 320,
   laneHeaderWidth: 0,
-  rowHeight: 44,
-  laneGap: 8,
-  barHeight: 28,
-  topPadding: 52,
-  leftPadding: 12,
+  rowHeight: 88,
+  laneGap: 12,
+  barHeight: 56,
+  topPadding: 64,
+  leftPadding: 16,
 };
 
 interface DashboardMeta {

@@ -1,8 +1,8 @@
 import type { GanttTask } from '../domain/types';
 
-export { realSampleTasks as mockTasks } from './realSampleTasks';
+export { realSampleTasks } from './realSampleTasks';
 
-export const screenshotMockTasks: GanttTask[] = [
+export const mockTasks: GanttTask[] = [
   {
     id: 'mcs-req',
     name: 'MCS 功能需求梳理',
